@@ -1,0 +1,49 @@
+name: Tripline automatisch auf GitHub Pages veroeffentlichen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "v*/**"
+      - "index.html"
+      - ".github/workflows/deploy-tripline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository abrufen
+        uses: actions/checkout@v4
+      - name: GitHub Pages konfigurieren
+        uses: actions/configure-pages@v5
+      - name: Webdateien vorbereiten
+        shell: bash
+        run: |
+          mkdir -p _site
+          cp -a index.html _site/ 2>/dev/null || true
+          for d in v[0-9]*; do
+            if [ -d "$d" ]; then cp -a "$d" _site/; fi
+          done
+          if [ ! -f _site/index.html ]; then
+            printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Tripline</title><h1>Tripline</h1><p>Bitte eine Versionsadresse wie /tripline/v095/ aufrufen.</p>' > _site/index.html
+          fi
+      - name: Pages-Artefakt hochladen
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Pages veroeffentlichen
+        id: deployment
+        uses: actions/deploy-pages@v4
