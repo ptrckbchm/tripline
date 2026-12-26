@@ -1,0 +1,84 @@
+name: Tripline ZIP zu GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/*.zip'
+      - '.github/workflows/tripline-zip-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tripline-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Build website and unpack version ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile, re, sys
+          root=pathlib.Path('.').resolve()
+          out=pathlib.Path('_site').resolve()
+          out.mkdir(exist_ok=True)
+          # Preserve existing site files and version folders. Never publish repository internals.
+          for item in root.iterdir():
+              if item.name in {'.git','.github','packages','_site'} or item.name.startswith('.'):
+                  continue
+              dest=out/item.name
+              if item.is_dir():
+                  shutil.copytree(item,dest,dirs_exist_ok=True)
+              elif item.is_file():
+                  shutil.copy2(item,dest)
+          archives=sorted((root/'packages').glob('*.zip')) if (root/'packages').exists() else []
+          for archive in archives:
+              # Require names like v0125.zip. Avoid unexpected paths and overwrites.
+              version=archive.stem
+              if not re.fullmatch(r'v[0-9]{4}[a-z]?',version):
+                  raise SystemExit(f'Invalid ZIP name: {archive.name}; use v0125.zip')
+              target=out/version
+              if target.exists():
+                  raise SystemExit(f'{version} already exists in repository; refusing overwrite')
+              with zipfile.ZipFile(archive) as z:
+                  files=[i for i in z.infolist() if not i.is_dir()]
+                  if not files or len(files)>150:
+                      raise SystemExit(f'Unexpected ZIP contents: {archive.name}')
+                  if sum(i.file_size for i in files)>50*1024*1024:
+                      raise SystemExit(f'ZIP too large: {archive.name}')
+                  for i in files:
+                      path=pathlib.PurePosixPath(i.filename)
+                      if path.is_absolute() or '..' in path.parts or '\\' in i.filename or i.external_attr>>16 & 0o170000 == 0o120000:
+                          raise SystemExit(f'Unsafe ZIP path: {i.filename}')
+                  # Allow a single enclosing folder, e.g. tripline0125/index.html.
+                  names=[pathlib.PurePosixPath(i.filename).parts for i in files]
+                  strip=1 if all(len(n)>1 and n[0]==names[0][0] for n in names) else 0
+                  target.mkdir()
+                  for i,parts in zip(files,names):
+                      rel=pathlib.Path(*parts[strip:])
+                      if not rel.parts: continue
+                      dest=target/rel
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      with z.open(i) as src, dest.open('wb') as dst:
+                          shutil.copyfileobj(src,dst)
+                  if not (target/'index.html').is_file():
+                      raise SystemExit(f'{archive.name} must contain index.html')
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
