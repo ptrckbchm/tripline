@@ -1,20 +1,11 @@
-Tripline 0.12.2 - Dashboard und experimenteller Versionszweigschutz
+Tripline 0.12.3 Reise-Edition (TEST)
 
-Installation:
-- Neuen GitHub Ordner v0122 erstellen, alle Dateien dieses Ordners hochladen.
-- Microsoft Entra SPA Redirect: https://ptrckbchm.github.io/tripline/v0122/
-- Nach GitHub Actions Deployment die neue Adresse online aufrufen und anschliessend Offline testen.
-- 0.12.1 und 0.11.0 unveraendert lassen. Vorher auf allen Geraeten verschluesselte Backups erstellen.
+Auf Basis der bereitgestellten 0.12.1-Dateien, nicht auf Basis der zuvor veroeffentlichten 0.12.2-Dateien.
 
-Neu:
-- Dashboard mit naechster Reise, Countdown, Buchungen, Ausgaben, Erinnerungen und Schnellzugriff.
-- Snapshots ab 0.12.2 enthalten Eltern-Version und Geraetekennung als Metadaten.
-- Bei erkanntem abzweigendem Verlauf werden automatische Uebernahmen und Uploads blockiert.
-- Automatische Synchronisierung bleibt optional und arbeitet nur bei geoeffneter App und gueltigem Microsoft-Token.
+Neu: Dashboard, OpenStreetMap-Karte (nur online, auf Knopfdruck), Offline-Ortsliste, Buchungskosten in datierter Kostenliste, Filter nach Kategorie/Unterart/Land, Erkennung aus eingefuegtem Buchungstext oder TXT/EML, HTML-Reiseuebersicht zum Teilen.
 
-Grenzen:
-- Keine serverseitig atomare Schreibsperre. Gleichzeitige Uploads koennen noch konkurrieren.
-- Kein automatisches Zusammenfuehren paralleler Aenderungen.
-- Bereits vorhandene 0.12.1-Snapshots besitzen keine Eltern-Metadaten. Bei unklarer Basis manuell pruefen.
-- Vollstaendige Browser-/iPhone- und Sicherheitspruefung stehen aus. Nur Testdaten.
-- Face ID und Offline-Speicherung aus 0.12.1 wurden uebernommen, muessen erneut getestet werden.
+Nicht enthalten: PDF/Bild-OCR, automatische Geokodierung/Marker fuer alle Reiseziele, sichere gemeinsame Bearbeitung mit getrennten Microsoft-Konten, atomare Konfliktfreiheit bei parallelen Uploads.
+
+Vor Nutzung: verschluesseltes Backup je Geraet, erst mit Testdaten pruefen. 0.12.1 unveraendert lassen. Keine parallelen Uploads aus verschiedenen Versionen.
+
+Deployment: Ordner v0123 in GitHub; Microsoft Entra SPA Redirect https://ptrckbchm.github.io/tripline/v0123/
