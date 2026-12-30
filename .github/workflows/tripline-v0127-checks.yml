@@ -1,0 +1,27 @@
+name: Tripline 0.12.7 checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'v0127/**'
+      - 'source-export/v0127/**'
+      - '.github/workflows/tripline-v0127-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test-v0127:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: find v0127 source-export/v0127 -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Run existing tests
+        run: node --test v0127/tests/*.test.js
