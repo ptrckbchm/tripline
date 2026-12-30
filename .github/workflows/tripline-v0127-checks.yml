@@ -22,6 +22,6 @@ jobs:
         with:
           node-version: 20
       - name: Check JavaScript syntax
-        run: find v0127 -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+        run: find v0127 source-export/v0127 -type f -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Run existing tests
         run: node --test v0127/tests/*.test.js
