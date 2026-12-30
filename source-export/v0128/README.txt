@@ -18,7 +18,20 @@ Karte: externe Leaflet-/OpenStreetMap-/Nominatim-Dienste werden nur nach Bestaet
 
 Bekannte/nicht vollstaendig verifizierte Punkte: Live-Upload/Resume/Download/Loeschen, Drosselung und Konflikte muessen gegen ein autorisiertes Microsoft-Testkonto durchgefuehrt werden; die automatisierten Tests verwenden simulierte Upload-Transporte. Passkey-Registrierung/Face ID muss auf dem Zielgeraet und unter HTTPS getestet werden. Externe Dienste und bestehende Verschluesselung sind nicht extern auditiert. Offline-Dateien haengen von lokalem Ciphertext-Cache und verfuegbarem Browser-Speicher ab. Gleichzeitige OneDrive-Snapshot-Uploads haben weiterhin keine serverseitig atomare Konfliktverriegelung.
 
-Tests: `node --test v0128/tests/*.test.js`
+Automatische GitHub-Actions-Checks laufen bei Pushes auf `feature/v0128`, bei
+Pull Requests gegen `feature/v0127` und manuell. Geprueft werden:
+
+- Vorhandensein der separaten Web-App unter `/v0128/` und der Pages-Dateien
+- Identitaet von `v0128/` und `source-export/v0128/`
+- JavaScript-Syntax von `app.js`, `core.js` und `features.js` in beiden Baeumen
+- Funktionstests fuer Migration, verschluesselte Dateiabschnitte/Upload-Fortsetzung,
+  Tagebuch, Face-ID-Oberflaeche, Backup, Offline-Dateien und Tagesverschiebungen
+
+Lokales Ergebnis: Syntaxpruefung erfolgreich fuer alle sechs JavaScript-Dateien;
+Funktionstests erfolgreich mit 14/14 in `v0128/` und 14/14 in
+`source-export/v0128/`; beide Verzeichnisbaeume sind identisch. Der Status des
+GitHub-Actions-Laufs ist im Pull-Request unter Checks dokumentiert.
+
 Microsoft Entra SPA-Redirect fuer Deployment: https://ptrckbchm.github.io/tripline/v0128/
 
 Sicherheitspruefung: Kein dedizierter Secret-Scanner wurde installiert oder ausgefuehrt. Ein lokaler maskierter Pattern-Check fand keine Treffer; er ersetzt keinen etablierten Scanner oder ein vollstaendiges Sicherheitsaudit. Diese Pruefung bleibt offen.
