@@ -1,0 +1,85 @@
+name: Tripline ZIP zu GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/*.zip'
+      - '.github/workflows/tripline-zip-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: tripline-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/configure-pages@v5
+      - name: ZIP sicher entpacken und Quellcode bereitstellen
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import zipfile, re, shutil, stat
+          root=Path('.').resolve(); site=root/'_site'; export=root/'source-export'
+          site.mkdir(exist_ok=True); export.mkdir(exist_ok=True)
+          for item in root.iterdir():
+              if item.name in {'.git','.github','packages','_site','source-export'} or item.name.startswith('.'):
+                  continue
+              dest=site/item.name
+              if item.is_dir(): shutil.copytree(item,dest,dirs_exist_ok=True)
+              elif item.is_file(): shutil.copy2(item,dest)
+          for archive in sorted((root/'packages').glob('*.zip')):
+              version=archive.stem
+              if not re.fullmatch(r'v[0-9]{4}[a-z]?',version):
+                  raise SystemExit(f'ZIP-Name ungueltig: {archive.name}')
+              with zipfile.ZipFile(archive) as z:
+                  entries=[i for i in z.infolist() if not i.is_dir()]
+                  if not entries or len(entries)>150 or sum(i.file_size for i in entries)>50*1024*1024:
+                      raise SystemExit(f'ZIP zu gross/ungueltig: {archive.name}')
+                  parts=[]
+                  for i in entries:
+                      path=PurePosixPath(i.filename)
+                      mode=i.external_attr>>16
+                      if path.is_absolute() or '..' in path.parts or '\\' in i.filename or stat.S_ISLNK(mode):
+                          raise SystemExit(f'Unsicherer ZIP-Pfad: {i.filename}')
+                      parts.append(path.parts)
+                  strip=1 if all(len(n)>1 and n[0]==parts[0][0] for n in parts) else 0
+                  target=export/version
+                  target.mkdir(parents=True,exist_ok=True)
+                  for i,p in zip(entries,parts):
+                      rel=Path(*p[strip:])
+                      if not rel.parts: continue
+                      dest=target/rel
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      with z.open(i) as src, dest.open('wb') as dst: shutil.copyfileobj(src,dst)
+                  if not (target/'index.html').is_file():
+                      raise SystemExit(f'index.html fehlt: {archive.name}')
+                  shutil.copytree(target,site/version,dirs_exist_ok=True)
+          PY
+      - name: Quellcode in Repository speichern
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add source-export/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Export Tripline version source from packages'
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
